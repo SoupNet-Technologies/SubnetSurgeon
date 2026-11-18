@@ -1,5 +1,0 @@
-[console_scripts]
-sntss-cli = sntss.cli:main
-
-[gui_scripts]
-sntss = sntss.gui:main
