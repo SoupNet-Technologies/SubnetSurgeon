@@ -1,37 +1,52 @@
-# SPEC — SubnetSurgeon
+# SPEC — SubnetSurgeon (SNT-SS)
 
 ## Purpose
 
-A Tkinter GUI covering roughly 40 subnetting operations for IPv4 and IPv6: subnet IDs, masks, broadcast and network addresses, usable ranges, CIDR conversions, wildcard masks, supernets, binary conversions, validation, and generators. Built for study and day-to-day network admin math. Internal name is `SNT-SS` / "SoupNet Technologies Subnet Surgeon"; the window title says "SoupNet Technologies Subnet Surgeon".
-
-Authorized use note: pure arithmetic on addresses you type in — no packets leave the machine, nothing is scanned. Nothing to authorize.
+Subnetting operations for IPv4 and IPv6 — subnet IDs, masks, broadcast
+and network addresses, usable ranges, CIDR conversions, wildcard masks,
+supernets, binary/hex conversions, validation and generators — delivered
+through an importable core plus Tkinter GUI and CLI front ends. Pure
+arithmetic on typed input; nothing is scanned and no packets leave the
+machine.
 
 ## Quick facts
 
-- Language: Python 3
-- Deps: stdlib only (`tkinter`, `ipaddress`, `random`)
-- Entry point: `sntss.py`
-- Test file: `test_sntss.py` (unittest, 29 test methods)
-- Run: `python sntss.py`
-- Tests: `python -m unittest test_sntss`
+- Language: Python 3.10+, stdlib only (`ipaddress`, `tkinter`, `argparse`,
+  `random`, `unittest`)
+- Package: `sntss/` (`core.py`, `gui.py`, `cli.py`)
+- Entry points: `sntss` (GUI), `sntss-cli` (CLI)
+- Tests: `python -m unittest discover -s tests` (86 tests; GUI smoke tests
+  auto-skip without a display)
+- Packaging: `pyproject.toml` (setuptools); `pip install .`
 
 ## Architecture
 
-Single file, ~1040 lines, one class `SNTSS`. The UI is a menu-driven frame switcher:
+Three layers, strict direction of dependency (GUI/CLI → core; core knows
+nothing about tkinter or argparse):
 
-- `__init__` builds a scrollable canvas (mousewheel bound globally via `bind_all`), 600x500 window
-- `create_main_menu()` lays out one button per operation; `execute_selected_function()` dispatches
-- each operation has a `show_*` method (builds the input form via `create_entry_fields`) and a `calculate_*` method (does the math, shows the result in a messagebox)
-- `back_to_menu()` returns to the main menu; `clear_frame()` handles teardown
-- `create_tooltip()` attaches hover hints to widgets
-
-The menu (as registered in `create_main_menu`) includes, beyond what the README lists: wildcard mask (IPv4), validate IP / validate subnet mask (IPv4), supernet (IPv4 and IPv6), network address, first/last usable IP, prefix length, public/private check, default gateway, same-subnet check, random IP and random subnet mask generators, IP↔binary both ways (IPv4), and the IPv6 set: subnet ID, prefix length, network address, in-subnet check, random IPv6, IPv6↔binary, unicast check, unique-local check.
+- **`sntss/core.py`** — every operation as a pure function over strings
+  and ints. All invalid input raises `ValueError` with a human-readable
+  message. Shared parsing helpers (`parse_ip`, `parse_network`,
+  `mask_to_prefix`, `require_cidr`) normalize the many accepted forms
+  (dotted mask, CIDR number, bare address). Usable-host semantics: /31
+  counts both addresses (RFC 3021), /32 counts the address itself,
+  otherwise network and broadcast are excluded. IPv6 masks
+  (`ffff:ffff:ffff::`) are validated as left-contiguous one-bits because
+  `ipaddress` rejects them as netmasks.
+- **`sntss/cli.py`** — argparse with 32 subcommands mapping 1:1 onto the
+  core. `error: <reason>` on stderr, exit code 2 on bad input; booleans
+  print `yes`/`no`.
+- **`sntss/gui.py`** — two-pane layout: a sidebar tree grouped
+  General/IPv4/IPv6 (data-driven `OPERATIONS` table) and a form pane with
+  placeholder entries, a copyable `tk.Text` result area and Copy/Clear
+  buttons. No scrollable canvas is needed, so there is no global
+  `bind_all("<MouseWheel>")` binding.
 
 ## Interfaces
 
-GUI only — no CLI, no importable stable API (the `calculate_*` methods are coupled to tk widgets). Inputs are text fields; results go to messageboxes.
-
-The `ipaddress` module does most validation-heavy lifting; several operations explicitly handle both IPv4 and IPv6 through `ipaddress.ip_network` (noted in source comments).
+GUI, CLI and Python API all share the same semantics. Wherever a mask is
+expected, `255.255.255.0` and `24` are interchangeable. The binary
+converters emit binary and hex and accept either back.
 
 ## Data & storage
 
@@ -39,23 +54,33 @@ None. Stateless; nothing is saved, nothing is read.
 
 ## Testing
 
-`test_sntss.py` exists and is real: 29 `unittest` methods in `TestSntssFunctions`, instantiating the actual `SNTSS` tkinter app (withdrawn window). Coverage focuses on `calculate_number_of_hosts` (slash 32/31/30/24, CIDR and mask forms, invalid inputs), `calculate_mask` (valid/non-integer/out-of-range CIDR), IPv6 subnet ID (valid, bad prefix, bad address), and the random IP/IPv6 generators (slash 128/127/64, invalid inputs).
+Headless `unittest` suite under `tests/`:
 
-Note: tests instantiate Tk, so they need a display; headless CI will fail without `Xvfb` or similar.
+- `test_core.py` — parsing, mask/prefix conversion (including
+  non-contiguous rejection), /31 and /32 edges, membership checks, sizing
+  math, v6 operations, binary/hex round-trips, random generators, error paths
+- `test_cli.py` — in-process CLI runs: exit codes, stdout/stderr formatting
+- `test_gui.py` — display-guarded smoke tests (construct, select, run,
+  error display); skip cleanly with no X server
 
-## Limitations & known issues
+## Known limitations
 
-- The README's feature list is about half the actual menu — it predates the wildcard/supernet/IPv6/random/binary additions. README also says `cd sntss` after cloning, but the repo directory is `SubnetSurgeon`
-- `bind_all("<MouseWheel>")` means the scroll handler fires even when the mouse is over non-canvas widgets
-- Results are delivered in modal messageboxes — no copyable output pane, no history
-- No packaging (`pyproject.toml`/`setup.py` absent); run from the repo directory
-- One git-ignored file pattern covers `.DS_Store`-style cruft; nothing else unusual
+- GUI requires tkinter and a display; there is no web or remote front end
+- Public/private follows `ipaddress` semantics (documentation ranges like
+  2001:db8::/32 count as private)
+- The random generators are not cryptographically secure (`random` module)
 
 ## File map
 
 ```
-sntss.py         the application: SNTSS class, ~1040 lines
-test_sntss.py    unittest suite, 29 tests, needs a display
-README.md        existing, partially stale feature list
-LICENSE          present (1 KB)
+sntss/__init__.py   package metadata, __version__
+sntss/core.py       pure subnetting logic
+sntss/cli.py        argparse front end (32 subcommands)
+sntss/gui.py        tkinter front end (data-driven OPERATIONS table)
+tests/test_core.py  headless core suite
+tests/test_cli.py   CLI suite
+tests/test_gui.py   display-guarded GUI smoke tests
+pyproject.toml      packaging + entry points
+README.md           user-facing docs
+LICENSE             MIT
 ```
