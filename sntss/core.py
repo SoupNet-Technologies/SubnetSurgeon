@@ -252,6 +252,8 @@ def supernet(ip: str, mask: str, *, version: int = 4, prefix: str | None = None)
         cidr = require_cidr(prefix or mask, IPV6_BITS, label="IPv6 prefix length")
         ipaddress.IPv6Address(str(ip).strip())
         network = ipaddress.IPv6Network(f"{str(ip).strip()}/{cidr}", strict=False)
+    if network.prefixlen == 0:
+        raise ValueError("Network is already the entire address space.")
     return str(network.supernet())
 
 
