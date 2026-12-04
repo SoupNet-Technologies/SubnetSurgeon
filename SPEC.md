@@ -15,8 +15,8 @@ machine.
   `random`, `unittest`)
 - Package: `sntss/` (`core.py`, `gui.py`, `cli.py`)
 - Entry points: `sntss` (GUI), `sntss-cli` (CLI)
-- Tests: `python -m unittest discover -s tests` (86 tests; GUI smoke tests
-  auto-skip without a display)
+- Tests: `python -m unittest discover -s tests` (GUI widget smoke tests auto-skip
+  without a display)
 - Packaging: `pyproject.toml` (setuptools); `pip install .`
 
 ## Architecture
@@ -60,8 +60,8 @@ Headless `unittest` suite under `tests/`:
   non-contiguous rejection), /31 and /32 edges, membership checks, sizing
   math, v6 operations, binary/hex round-trips, random generators, error paths
 - `test_cli.py` — in-process CLI runs: exit codes, stdout/stderr formatting
-- `test_gui.py` — display-guarded smoke tests (construct, select, run,
-  error display); skip cleanly with no X server
+- `test_gui.py` — headless operation-dispatch tests; widget smoke tests
+  (construct, select, run, error display) skip cleanly without a display
 
 ## Known limitations
 
@@ -79,7 +79,7 @@ sntss/cli.py        argparse front end (32 subcommands)
 sntss/gui.py        tkinter front end (data-driven OPERATIONS table)
 tests/test_core.py  headless core suite
 tests/test_cli.py   CLI suite
-tests/test_gui.py   display-guarded GUI smoke tests
+tests/test_gui.py   headless adapter and display-guarded widget tests
 pyproject.toml      packaging + entry points
 README.md           user-facing docs
 LICENSE             MIT

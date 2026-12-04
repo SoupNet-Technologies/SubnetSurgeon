@@ -78,7 +78,7 @@ OPERATIONS = [
      [("ip", "IP address", IP_EXAMPLE), ("count", "Number of hosts", "e.g. 25")],
      lambda f: core.subnet_by_hosts(**f), None),
     ("Subnet by Host Bits", "IPv4",
-     [("ip", "IP address", IP_EXAMPLE), ("bits", "Host bits", "e.g. 10")],
+     [("ip", "IP address", IP_EXAMPLE), ("host_bits", "Host bits", "e.g. 10")],
      lambda f: core.subnet_by_host_bits(**f), None),
     ("Supernet", "IPv4",
      [("ip", "IP address", IP_EXAMPLE), ("mask", "Subnet mask", MASK_EXAMPLE)],

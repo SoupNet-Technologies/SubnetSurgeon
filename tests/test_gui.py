@@ -1,8 +1,4 @@
-"""Display-guarded smoke tests for the tkinter GUI.
-
-Every test is skipped automatically when no display is available, so the
-suite stays green in headless environments.
-"""
+"""Headless operation tests and display-guarded Tkinter smoke tests."""
 
 import unittest
 import tkinter as tk
@@ -29,6 +25,31 @@ def _root_or_none():
     return _TkAvailable.root if _TkAvailable.available else None
 
 
+class GuiOperationTests(unittest.TestCase):
+    """The operation adapters do not need a Tk window."""
+
+    def test_all_core_functions_reachable(self):
+        # each operation's lambda must be callable with its own field keys
+        for op in gui.OPERATIONS:
+            fn, fields = op[3], op[2]
+            sample = {key: {"ip": "192.168.0.1", "mask": "24", "subnet": "10.0.0.0/8",
+                            "ip1": "192.168.0.1", "ip2": "192.168.0.2",
+                            "count": "4", "host_bits": "10", "cidr": "24",
+                            "text": "c0a80001", "prefix": "64"}.get(key, "")
+                      for key, _p, _ph in fields}
+            try:
+                fn(sample)
+            except ValueError:
+                pass  # validation errors are fine; no crashes allowed
+
+    def test_subnet_by_host_bits_submits_the_form_values(self):
+        _, _, fields, calculate, _ = next(
+            op for op in gui.OPERATIONS if op[0] == "Subnet by Host Bits"
+        )
+        values = dict(zip((key for key, _, _ in fields), ("192.168.1.0", "3")))
+        self.assertEqual(calculate(values), "192.168.1.0/29")
+
+
 @unittest.skipUnless(_root_or_none(), "no display available for tkinter")
 class GuiSmokeTests(unittest.TestCase):
     @classmethod
@@ -44,20 +65,6 @@ class GuiSmokeTests(unittest.TestCase):
 
     def test_operations_table_size(self):
         self.assertEqual(len(gui.OPERATIONS), 32)
-
-    def test_all_core_functions_reachable(self):
-        # each operation's lambda must be callable with its own field keys
-        for op in gui.OPERATIONS:
-            fn, fields = op[3], op[2]
-            sample = {key: {"ip": "192.168.0.1", "mask": "24", "subnet": "10.0.0.0/8",
-                            "ip1": "192.168.0.1", "ip2": "192.168.0.2",
-                            "count": "4", "bits": "10", "cidr": "24",
-                            "text": "c0a80001", "prefix": "64"}.get(key, "")
-                      for key, _p, _ph in fields}
-            try:
-                fn(sample)
-            except ValueError:
-                pass  # validation errors are fine; no crashes allowed
 
     def test_select_operation_builds_fields(self):
         self.app._show_form(gui.OPERATIONS[0])  # Subnet ID
